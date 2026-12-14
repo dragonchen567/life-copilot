@@ -1,0 +1,4 @@
+interface:
+  display_name: "第一次认识"
+  short_description: "用可跳过的简短问答或详细问卷认识用户，按意愿整理个人档案"
+  default_prompt: "请用 $copilot-intake 开始一次简短的初次认识。"

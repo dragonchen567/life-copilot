@@ -1,0 +1,96 @@
+"""Validate the Git index without opening untracked personal files."""
+from pathlib import Path
+import posixpath
+import re
+import subprocess
+
+ROOT = Path(__file__).resolve().parents[1]
+PUBLIC = set("""
+.agents/skills/copilot-choice/SKILL.md
+.agents/skills/copilot-choice/agents/openai.yaml
+.agents/skills/copilot-intake/SKILL.md
+.agents/skills/copilot-intake/agents/openai.yaml
+.agents/skills/copilot-intake/references/questions.md
+.agents/skills/copilot-review/SKILL.md
+.agents/skills/copilot-review/agents/openai.yaml
+.gitattributes
+.gitignore
+AGENTS.md
+CHANGELOG.md
+CONTRIBUTING.md
+LICENSE
+PRIVACY.md
+README.md
+start.html
+templates/decisions.md
+templates/now.md
+templates/preferences.md
+templates/profile.md
+templates/settings.md
+tests/check.py
+tests/form.cjs
+""".split())
+
+
+def git(*args):
+    return subprocess.check_output(["git", *args], cwd=ROOT).decode("utf-8")
+
+
+def require(condition, message):
+    if not condition:
+        raise SystemExit(message)
+
+
+def validate():
+    files = set(git("ls-files", "-z").rstrip("\0").split("\0"))
+    require(files == PUBLIC, "Unexpected or missing tracked files. Check the index privately.")
+    require(all(row.startswith("100644 ") for row in git("ls-files", "--stage").splitlines()),
+            "Only ordinary non-executable files expected")
+    require(not git("diff", "--name-only", "--", ".gitignore"), "Stage ignore changes first")
+    samples = ["personal/settings.md", "personal/outputs/example.txt", "copilot-answers.md",
+               "copilot-draft.json", ".env", "templates/extra.md", "notes.txt", "photo.jpg",
+               ".agents/skills/copilot-intake/references/private.md"]
+    ignored = git("check-ignore", "--no-index", "--", *samples).splitlines()
+    require(set(ignored) == set(samples), "A private test path is not ignored")
+
+    content = {p: git("show", ":" + p) for p in PUBLIC}
+    forbidden = re.compile(
+        r"(?i)(?:[a-z]:[\\/](?:users|documents and settings)[\\/]|/(?:home|users)/[^/\s]+/"
+        r"|[\w.+-]+@[\w.-]+\.[a-z]{2,}|gh[pousr]_[\w]{20,}|github_pat_\w{20,}"
+        r"|-----BEGIN [A-Z ]*PRIVATE KEY-----|sk-[\w-]{24,}|\x00)"
+    )
+    for name, data in content.items():
+        require(not forbidden.search(data), f"Review possible personal data in {name}")
+        if name.endswith(".md"):
+            for url in re.findall(r"\[[^\]]*\]\(([^)]+)\)", data):
+                target = posixpath.normpath(posixpath.join(posixpath.dirname(name), url))
+                require(target in PUBLIC or any(f.startswith(target + "/") for f in PUBLIC),
+                        f"Check local links in {name}")
+        if name.endswith("SKILL.md"):
+            require(data.startswith("---\nname: " + name.split("/")[-2] + "\n"),
+                    f"Skill folder must match name in {name}")
+        if name.startswith("templates/"):
+            lines = data.splitlines()
+            if name.endswith(("profile.md", "preferences.md", "now.md")):
+                require(len(lines) == 4 and lines[-1] == "| --- | --- | --- |",
+                        f"Unexpected data rows in {name}")
+            require(all(not line or line.startswith(("# ", "## ", "| ")) or
+                        line.endswith("：") or line == "mode: paused" for line in lines),
+                    f"Check blank template in {name}")
+
+    page = content["start.html"]
+    require("default-src 'none'" in page and "form-action 'none'" in page, "Check offline policy")
+    require(not re.search(r"\b(fetch|XMLHttpRequest|WebSocket|localStorage|sessionStorage|sendBeacon)\b",
+                          page), "Review storage or network access")
+    bank = page.split('id="bank">\n', 1)[1].split("</script>", 1)[0].strip().split("\n\n")
+    require([len(b.splitlines())-1 for b in bank] == [10] + [8]*10, "Check question groups")
+    questions = [q for block in bank for q in block.splitlines()[1:]]
+    ids = [f"{mode}{i:02}" for mode, count in [("Q", 10), ("D", 80)] for i in range(1, count+1)]
+    reference = content[".agents/skills/copilot-intake/references/questions.md"]
+    require(re.findall(r"^([QD]\d\d) (.+)$", reference, re.M) == list(zip(ids, questions)),
+            "Question reference differs from the offline form")
+    print(f"PASS: {len(files)} public files, {len(samples)} ignored paths, {len(ids)} questions")
+
+
+if __name__ == "__main__":
+    validate()

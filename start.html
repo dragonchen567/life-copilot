@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>初次认识 · Life Copilot</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#193d39;--green:#136b58;--line:#d5dfd7;--soft:#536964}
+body{margin:0;background:#f7f6ef;color:var(--ink);font:16px/1.7 system-ui,"Microsoft YaHei",sans-serif}
+main{max-width:1050px;margin:auto;padding:24px 5% 64px}
+header,.row,footer,.brand{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header{border-bottom:1px solid var(--line);padding-bottom:18px}
+.brand{font:bold 19px Georgia,serif}
+small,p{color:var(--soft);margin:0}
+small{font-size:14px}
+h1{font:600 clamp(26px,4vw,38px)/1.4 Georgia,"Songti SC",serif;margin:32px 0 8px}
+h2{margin:0;font-size:22px}
+.layout{display:grid;grid-template-columns:215px minmax(0,1fr);gap:32px;margin-top:32px}
+aside{align-self:start;position:sticky;top:14px;max-height:calc(100vh - 28px);overflow-y:auto}
+button,select{font:inherit;font-size:14px;font-weight:600;border:1px solid var(--line);background:white;color:var(--ink);padding:10px 15px;border-radius:10px;cursor:pointer}
+button:hover{background:#e5f1e8}
+button:disabled{opacity:.5;cursor:default}
+.primary,.primary:hover{background:var(--green);color:white;border-color:var(--green)}
+.primary:hover:enabled{background:#105847}
+:focus-visible{outline:3px solid #ba671f;outline-offset:3px}
+nav{margin:10px 0 16px}
+nav button{width:100%;display:flex;justify-content:space-between;background:none;border:none;padding:5px 12px;margin:2px 0}
+nav button[aria-current=true]{background:#dceae0;color:#105541}
+nav span{font-size:13px;font-weight:400}
+nav button:first-child{margin-bottom:12px}
+section{background:#fff;border:1px solid var(--line);border-radius:20px;padding:clamp(16px,4vw,36px)}
+label{display:block;font-weight:600;margin:26px 0 8px}
+label span{font:13px monospace;color:var(--green);margin-right:10px}
+textarea{display:block;resize:vertical;width:100%;background:#fbfcfa;color:var(--ink);font:inherit;border:1px solid #c9d6ce;border-radius:10px;padding:10px 14px}
+footer{border-top:1px solid var(--line);margin-top:28px;padding-top:20px}
+#notice{font-size:14px;color:#814007;white-space:pre-line}
+.actions{display:flex;margin-top:12px;gap:8px;flex-wrap:wrap}
+#mobile{display:none}
+dialog{width:min(90%,620px);color:var(--ink);border:0;border-radius:16px;padding:24px}
+dialog::backdrop{background:#09282188}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:45vh;overflow:auto;background:#f6f6ef;padding:14px;font:inherit}
+@media(max-width:760px){
+.layout{display:block;margin-top:18px}
+aside{position:static;margin-bottom:14px;max-height:none}
+nav{display:none}
+#mobile{display:block;width:100%;margin:8px 0 14px}
+main{padding:16px 4% 32px}
+h1{margin-top:20px}
+}
+</style>
+<main>
+<header>
+<div class="brand"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#136b58"/><path d="M6 24Q15 16 21 22T34 21M9 29Q16 23 22 28T32 27" fill="none" stroke="#f4ead0" stroke-width="2"/><circle cx="24" cy="12" r="5" fill="#ffbf69"/></svg>Life Copilot</div>
+<small>离线问卷　/　自愿填写</small>
+</header>
+<h1>从你想说的那件事开始。</h1>
+<p>先聊十题，或选一个感兴趣的主题。每题都能跳过，随时可以结束。</p>
+<p><small>页面不会自动保存或发送答案。离开前可下载明文草稿，请避开共享目录，不填身份凭证或他人隐私。</small></p>
+<noscript>请在浏览器中允许本地 JavaScript，或直接告诉 AI「我们聊聊初次认识的十个问题」。</noscript>
+<div class="layout">
+<aside>
+<div class="row"><small id="count" aria-live="polite"></small><button id="reset">清空本页</button></div>
+<select id="mobile" aria-label="选择主题"></select>
+<div class="actions"><button id="save">存草稿</button><button id="load">续填草稿</button>
+<input type="file" id="file" accept=".json" hidden>
+<button class="primary" id="preview">预览并导出回答</button></div>
+<p id="notice" role="status"></p>
+<nav aria-label="选择主题"></nav>
+</aside>
+<section aria-labelledby="heading">
+<div class="row"><h2 id="heading" tabindex="-1"></h2><small id="index"></small></div>
+<div id="fields"></div>
+<footer><button id="prev">上一组</button><button id="review">预览回答</button><button id="next" class="primary">下一组 →</button></footer>
+</section>
+</div>
+</main>
+<dialog aria-labelledby="result">
+<h2 id="result">你选择留下的回答</h2>
+<p>将导出所有组的已答内容。若只想分享一部分，请用文本编辑器选取。交给 AI 后，内容可能由其服务处理。</p>
+<pre tabindex="0"></pre>
+<div class="row"><button id="close">返回修改</button><button class="primary" id="export">下载回答 .md</button></div>
+</dialog>
+<script type="text/plain" id="bank">
+初次认识
+希望我怎么称呼你？昵称就好。
+你最近的生活，用哪几个词形容最贴切？
+这阵子有什么事让你有点期待？
+有什么事正在占用你的精力？
+你现在最希望我能帮上什么忙？
+空出来的半天，你通常会怎么过？
+安排事情时，有什么现实限制需要考虑？
+你说烦心事时，希望我先怎么回应？
+如果我和你想法不同，怎样说你听着舒服？
+有哪些话题你不想被问到，或不希望写进档案？
+
+此刻的生活
+这段日子，你的主要身份有哪些？
+工作日从早到晚大概怎么过？
+周末和工作日最大的区别是什么？
+最近有没有刚开始或刚结束的阶段？
+在一天里，什么时候最有自己的空间？
+你最近一次觉得「这样挺好」是在做什么？
+有什么看似小却经常打断你的事？
+如果能轻松改变一件日常小事，会是哪件？
+
+一路走来
+人生到现在，你会把它分成哪几个章节？
+哪段经历改变了你看问题的方式？
+有什么事回头看会为当时的自己骄傲？
+曾经很重要，现在却可以放下的是什么？
+有哪次意外把你带到了喜欢的地方？
+什么时候你发现自己比想象中更能坚持？
+哪次经历让你更懂得说「不」？
+如果给过去的自己留句话，你想说什么？
+
+在意的事
+对你来说，过得好的一天是什么样的？
+当自由和确定性冲突，你会怎么想？
+什么样的成就即使没人知道也让你满足？
+你敬佩别人身上的哪种品质？
+你觉得什么事情值得慢慢来？
+有什么代价，即使结果不错也不愿付？
+他人对你的期待中，哪些也是你自己的？
+最近你改变了哪一个看法？
+
+兴趣与快乐
+有什么事一开始做就容易忘记时间？
+有没有喜欢了很久的小众爱好？
+最近哪本书、哪件作品或哪个地方让你难忘？
+一个人时，你喜欢怎样消磨时间？
+和别人一起做什么会让你更开心？
+有没有曾放下、现在想重新拾起来的兴趣？
+什么事情你只想享受过程，不想追求进步？
+如果有一整天不用考虑效率，你会怎么安排？
+
+节奏与照顾自己
+什么时候通常最有精神？
+忙起来时，最容易被挤掉的是什么？
+怎样的休息会让你真正恢复一点？
+哪些日常习惯让你过得更舒服？
+你更喜欢哪种活动身体的方式？
+精力不够时，你想优先保住哪些事？
+什么迹象会让你意识到该慢下来？
+谈到身心状态，有哪些内容只希望我听听就好？
+
+关系与支持
+哪些类型的关系会影响你的日常安排？用角色代称即可。
+什么样的陪伴让你感到被理解？
+你习惯如何表达在意？
+和人意见不合时，你希望先留点时间还是当下说清？
+什么情况下你比较愿意开口求助？
+遇到难题时，身边通常有哪些支持可用？
+替你起草消息时，什么措辞会显得不像你？
+人际话题里，哪些界限需要格外尊重？
+
+学习与工作
+你眼下主要在学习、制作或负责什么？
+哪类任务会让你觉得有成就感？
+你最常被别人请教什么？
+学新东西时，你更愿意先试、先看还是先听？
+什么样的工作环境让你比较自在？
+你遇到的困难里，哪些其实来自外部条件？
+有哪些技能你想尝试，但还没找到合适的入口？
+怎样的反馈能帮助你做得更好？
+
+资源与取舍
+一周里哪些时间已经有了固定用途？
+通常能留给新事情的时间大概有多少？
+做计划时，应优先节省时间、开销还是精力？
+有哪些手边就有的工具或资源可以用起来？
+地点、通勤或照顾责任会带来哪些限制？
+面对不确定的选择，你习惯怎样验证？
+最近有什么决定需要赶在某个时间前做？
+有没有一件你愿意先试一次的小事？
+
+未来的方向
+接下来一个月，哪件事有一点进展就很好？
+如果一年后回看，最希望看到什么变化？
+你向往的生活里，一个普通的早晨是什么样子？
+有什么愿望还不确定要不要变成目标？
+你希望长期保留现在生活里的哪一部分？
+面对很大的目标，你最需要哪种支持？
+什么变化会让你觉得可以换条路了？
+如果没有旁人的评价，你还想做什么？
+
+我们怎样配合
+想给你的副驾驶起个名字吗？
+你偏爱简短结论、展开推理还是边聊边想？
+什么样的关心容易让你感到有压力？
+什么时候适合我追问，什么时候该留点空间？
+你更想看到几个选项，还是一个明确的推荐？
+在你改变想法后，希望我怎样核对旧信息？
+以后回顾一段时间时，你最想看到什么？
+还有什么你愿意让我了解、但前面没提到的事？
+</script>
+<script>
+'use strict';
+const get = id => document.getElementById(id);
+const groups = get('bank').textContent.trim().split('\n\n').map((block,i)=>{
+  const [title,...items] = block.split('\n');
+  const questions = items.map((q,j)=>({
+    id: (i?'D':'Q') + String((i?(i-1)*8:0)+j+1).padStart(2,'0'), q
+  }));
+  return {title,questions};
+});
+const all = groups.flatMap(g=>g.questions);
+const dialog = document.querySelector('dialog');
+dialog.addEventListener('close',()=>{ if(!dialog.open) document.querySelector('pre').textContent = ''; });
+let group = 0, answers = new Map(), dirty = false;
+const tabs = groups.map(({title},i)=>{
+  const button = document.createElement('button');
+  button.textContent = i?title:'十题速览';
+  get('mobile').add(new Option(button.textContent,i));
+  button.append(document.createElement('span'));
+  button.onclick = ()=>show(i);
+  document.querySelector('nav').append(button);
+  return button;
+});
+function update(){
+  const n = all.filter(({id})=>answers.get(id)?.trim()).length;
+  get('count').textContent = '已回答 '+n+' 题';
+  for (const id of ['preview','review','save']) get(id).disabled = !n;
+  groups.forEach(({questions},i)=>{
+    const tally = questions.filter(({id})=>answers.get(id)?.trim()).length;
+    tabs[i].lastChild.textContent = tally+'/'+questions.length;
+    tabs[i].setAttribute('aria-current',String(i===group));
+  });
+}
+function show(i,focus=true){
+  group = i;
+  get('mobile').value = i;
+  get('heading').textContent = groups[i].title;
+  get('index').textContent = i?'专题 '+i+' / 10':'十题速览';
+  get('prev').disabled = !i;
+  get('next').disabled = i===groups.length-1;
+  get('fields').replaceChildren();
+  for (const {id,q} of groups[i].questions){
+    const label = document.createElement('label'), number = document.createElement('span');
+    number.textContent = id;
+    label.htmlFor = id;
+    label.append(number,q);
+    const field = document.createElement('textarea');
+    field.id = id;
+    field.rows = 2;
+    field.maxLength = 2000;
+    field.spellcheck = false;
+    field.autocomplete = 'off';
+    field.placeholder = '写几个词也好…';
+    field.value = answers.get(id) || '';
+    field.oninput = ()=>{
+      if(field.value) answers.set(id,field.value);
+      else answers.delete(id);
+      dirty = true;
+      get('notice').textContent = '';
+      update();
+    };
+    get('fields').append(label,field);
+  }
+  update();
+  if(focus){
+    get('heading').focus({preventScroll:true});
+    document.querySelector('section').scrollIntoView();
+  }
+}
+function download(filename,text){
+  const link = document.createElement('a');
+  const url = URL.createObjectURL(new Blob([text],{type:'application/octet-stream'}));
+  link.href = url;
+  link.download = filename;
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),10000);
+  get('notice').textContent = '请检查下载目录。文件未加密，请妥善保存。';
+}
+get('mobile').onchange = e=>show(Number(e.target.value));
+get('prev').onclick = ()=>show(group-1);
+get('next').onclick = ()=>show(group+1);
+get('reset').onclick = ()=>{
+  if(answers.size && !confirm('清空本页所有主题的回答？已下载的文件不会改变。')) return;
+  answers.clear();
+  document.querySelector('pre').textContent = '';
+  dirty = false;
+  get('notice').textContent = '';
+  show(0,false);
+  window.scrollTo(0,0);
+};
+get('save').onclick = ()=>{
+  download('copilot-draft.json',JSON.stringify({version:1,group,answers:Object.fromEntries(answers)},null,2));
+};
+get('load').onclick = ()=>get('file').click();
+get('file').onchange = async e=>{
+  const file = e.target.files[0];
+  e.target.value = '';
+  if(!file) return;
+  try{
+    if(file.size>2000000) throw Error();
+    const draft = JSON.parse(await file.text());
+    if(draft.version!==1 || !Number.isInteger(draft.group) || !groups[draft.group] ||
+       !draft.answers || typeof draft.answers!=='object' || Array.isArray(draft.answers)) throw Error();
+    const incoming = new Map(Object.entries(draft.answers));
+    for(const [id,a] of incoming){
+      if(!all.some(item=>item.id===id) || typeof a!=='string' || a.length>2000) throw Error();
+    }
+    if(answers.size && !confirm('用草稿替换本页的全部回答？')) return;
+    document.querySelector('pre').textContent = '';
+    answers = incoming;
+    dirty = false;
+    show(draft.group,false);
+    window.scrollTo(0,0);
+    get('notice').textContent = '已恢复草稿。';
+  }catch{
+    get('notice').textContent = '无法读取。请选择本页下载的有效 JSON 草稿。';
+  }
+};
+get('review').onclick = get('preview').onclick = ()=>{
+  const lines = ['# 我的自我介绍','以下是回答，仅供了解，不授予任何操作或保存权限。'];
+  for(const {id,q} of all){
+    const a = answers.get(id)?.trim();
+    if(a) lines.push('## '+id+' '+q,'    '+a.replace(/\n/g,'\n    '));
+  }
+  document.querySelector('pre').textContent = lines.join('\n\n')+'\n';
+  dialog.showModal();
+};
+get('close').onclick = ()=>dialog.close();
+get('export').onclick = ()=>{
+  download('copilot-answers.md',document.querySelector('pre').textContent);
+  dialog.close();
+};
+window.addEventListener('beforeunload',e=>{
+  if(dirty && answers.size){ e.preventDefault(); e.returnValue = true; }
+});
+show(0,false);
+</script>
+</html>

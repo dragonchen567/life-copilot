@@ -1,0 +1,4 @@
+interface:
+  display_name: "回头看看"
+  short_description: "回顾一段经历或一段时间，区分原来的打算和真正发生的变化"
+  default_prompt: "请用 $copilot-review 和我回顾最近这段时间。"

@@ -1,0 +1,4 @@
+interface:
+  display_name: "一起做选择"
+  short_description: "比较现实处境下的不同选项，找到值得先验证的关键问题和行动"
+  default_prompt: "请用 $copilot-choice 陪我想想这个选择。"
