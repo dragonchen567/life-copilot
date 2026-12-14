@@ -1,4 +1,5 @@
 """Validate the Git index without opening untracked personal files."""
+from hashlib import sha256
 from pathlib import Path
 import posixpath
 import re
@@ -21,6 +22,8 @@ CONTRIBUTING.md
 LICENSE
 PRIVACY.md
 README.md
+docs/images/cover.svg
+docs/images/questionnaire.png
 start.html
 templates/decisions.md
 templates/now.md
@@ -49,11 +52,18 @@ def validate():
     require(not git("diff", "--name-only", "--", ".gitignore"), "Stage ignore changes first")
     samples = ["personal/settings.md", "personal/outputs/example.txt", "copilot-answers.md",
                "copilot-draft.json", ".env", "templates/extra.md", "notes.txt", "photo.jpg",
+               "docs/images/unreviewed.png",
                ".agents/skills/copilot-intake/references/private.md"]
     ignored = git("check-ignore", "--no-index", "--", *samples).splitlines()
     require(set(ignored) == set(samples), "A private test path is not ignored")
 
-    content = {p: git("show", ":" + p) for p in PUBLIC}
+    # Only allow the reviewed fictional demo. Never load an arbitrary image into the text scan.
+    demo = "docs/images/questionnaire.png"
+    image = subprocess.check_output(["git", "show", ":" + demo], cwd=ROOT)
+    require(sha256(image).hexdigest() ==
+            "2610f33194978a126c464e7e4a66e1e06016fc09ab59c6d2fb090de06ed08d4f",
+            "Review demo screenshot and metadata before updating the approved hash")
+    content = {p: git("show", ":" + p) for p in PUBLIC if p != demo}
     forbidden = re.compile(
         r"(?i)(?:[a-z]:[\\/](?:users|documents and settings)[\\/]|/(?:home|users)/[^/\s]+/"
         r"|[\w.+-]+@[\w.-]+\.[a-z]{2,}|gh[pousr]_[\w]{20,}|github_pat_\w{20,}"

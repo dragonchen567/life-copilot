@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 324" width="1280" height="324" role="img" aria-labelledby="name desc">
+  <title id="name">Life Copilot · 人生副驾驶</title>
+  <desc id="desc">一架纸飞机越过日出时的群山和水面。</desc>
+  <defs>
+    <linearGradient id="sky" x2="0.18" y2="1">
+      <stop stop-color="#e3f0e7"/><stop offset=".62" stop-color="#fff1d8"/><stop offset="1" stop-color="#f5cd91"/>
+    </linearGradient>
+    <linearGradient id="water" x2="0" y2="1"><stop stop-color="#f9ecc4"/><stop offset="1" stop-color="#8ac5ae"/></linearGradient>
+    <linearGradient id="sun" x2="0" y2="1"><stop stop-color="#f6a253"/><stop offset="1" stop-color="#ffdc86"/></linearGradient>
+    <clipPath id="bounds"><rect width="1280" height="324" rx="24"/></clipPath>
+  </defs>
+  <g clip-path="url(#bounds)">
+    <path fill="url(#sky)" d="M0 0H1280V324H0Z"/>
+    <circle cx="921" cy="169" r="126" fill="#fff5cf" opacity=".54"/>
+    <circle cx="921" cy="169" r="99" fill="#ffeab2"/>
+    <circle cx="921" cy="169" r="80" fill="url(#sun)"/>
+    <g fill="#fffdf2" opacity=".88">
+      <path d="M730 131q18-8 54-7c29-20 50-11 62-4q30-1 59 11Z"/>
+      <path d="M962 163q26-10 53-9 21-17 56-3 36 0 56 12Z"/>
+    </g>
+    <path fill="#cbd8be" d="M311 233Q444 173 516 194T656 174Q734 148 807 182T934 193Q1009 158 1052 181T1280 115V274H310Z"/>
+    <path fill="#95bba6" d="M0 192Q80 171 181 205T346 224Q451 192 578 211C690 230 690 172 791 205Q870 232 947 212C1040 191 1065 111 1161 149Q1193 159 1280 100V270H0Z"/>
+    <path fill="#5a9989" d="M0 197Q85 195 159 228Q224 258 364 223C505 191 622 249 737 225Q798 214 857 233H983Q1064 206 1139 173T1280 142V275H0Z"/>
+    <path fill="url(#water)" d="M0 233H1280V324H0Z"/>
+    <path fill="#fffae1" d="M851 235h140l-101 5 78 4-42 3 68 4-149 1 65-5-43-4 50-4ZM879 261l60-3 44 4-72 1 50 4-68 1 21-4ZM916 281l41-3 39 4ZM864 294l73-3 31 4Z"/>
+    <path fill="#357969" d="M0 181Q80 200 171 237Q246 263 361 232C483 199 533 233 654 237L784 247 641 254 525 266 437 324H0ZM1280 144Q1191 155 1141 210T992 238L1280 254Z"/>
+    <path fill="#155749" d="M0 220Q101 207 254 256T538 268Q628 255 811 282L667 287 739 300 496 324H0ZM1280 190Q1225 196 1177 236T1016 270L1280 290Z"/>
+    <path fill="#113f3b" d="M0 245Q103 237 214 282T402 296Q518 282 643 324H0ZM1280 235Q1214 261 1143 265T1029 301L843 324H1280Z"/>
+    <path fill="none" stroke="#297461" stroke-width="2.7" stroke-linecap="round" stroke-dasharray="6 10" d="M534 128C590 212 701 71 636 66C565 60 677 207 831 68"/>
+    <g transform="translate(802 22) rotate(-8 57 35)">
+      <path fill="#136b58" d="M0 22L123 0 54 79 40 43Z"/>
+      <path fill="#fcfff5" d="M0 22L123 0 40 43Z"/>
+      <path fill="#62ac93" d="M40 43L123 0 53 53 54 79Z"/>
+      <path fill="#288571" d="M53 53L123 0 93 80Z"/>
+    </g>
+    <g fill="#123f3a">
+      <text x="72" y="116" font-family="Georgia, 'Times New Roman', serif" font-size="82" font-weight="bold" letter-spacing="-3">Life Copilot</text>
+      <text x="77" y="171" font-family="'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="34" letter-spacing="9" font-weight="600">人生副驾驶</text>
+    </g>
+  </g>
+</svg>
