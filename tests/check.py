@@ -25,7 +25,9 @@ HANDOFF.md
 LICENSE
 PRIVACY.md
 README.md
+docs/images/after-work.webp
 docs/images/cover.svg
+docs/images/homecoming.webp
 docs/images/questionnaire.png
 start.html
 templates/decisions.md
@@ -57,19 +59,25 @@ def validate():
     samples = ["personal/settings.md", "personal/now.md", "personal/episodes.md",
                "personal/outputs/example.txt", "copilot-answers.md", "dist/release.zip",
                "copilot-draft.json", ".env", "templates/extra.md", "notes.txt", "photo.jpg",
-               "docs/images/unreviewed.png",
+               "docs/images/unreviewed.png", "docs/images/unreviewed.webp",
                ".agents/skills/copilot-memory/agents/draft.json",
                ".agents/skills/copilot-intake/references/private.md"]
     ignored = git("check-ignore", "--no-index", "--", *samples).splitlines()
     require(set(ignored) == set(samples), "A private test path is not ignored")
 
-    # Only allow the reviewed fictional demo. Never load an arbitrary image into the text scan.
-    demo = "docs/images/questionnaire.png"
-    image = subprocess.check_output(["git", "show", ":" + demo], cwd=ROOT)
-    require(sha256(image).hexdigest() ==
-            "2610f33194978a126c464e7e4a66e1e06016fc09ab59c6d2fb090de06ed08d4f",
-            "Review demo screenshot and metadata before updating the approved hash")
-    content = {p: git("show", ":" + p) for p in PUBLIC if p != demo}
+    # Only include reviewed fictional scenes and the demo, never personal photos.
+    images = {
+        "docs/images/after-work.webp": "32799f393563246fe222e79cc99a835d069d1d8627a9a5409a8d1516f50a5985",
+        "docs/images/homecoming.webp": "70ac3b6378a68503534c7c4b2e17f8ab476b240231732ed0c9b888da8e5af5eb",
+        "docs/images/questionnaire.png": "2610f33194978a126c464e7e4a66e1e06016fc09ab59c6d2fb090de06ed08d4f",
+    }
+    for name, approved in images.items():
+        image = subprocess.check_output(["git", "show", ":" + name], cwd=ROOT)
+        require(sha256(image).hexdigest() == approved,
+                f"Review the image and metadata before updating the approved hash for {name}")
+    content = {p: git("show", ":" + p) for p in PUBLIC if p not in images}
+    refs = re.findall(r"!\[[^\]]+\]\(([^)]+)\)", content["README.md"])
+    require(set(refs) == set(images) | {"docs/images/cover.svg"}, "Check README illustrations")
     forbidden = re.compile(
         r"(?i)(?:[a-z]:[\\/](?:users|documents and settings)[\\/]|/(?:home|users)/[^/\s]+/"
         r"|[\w.+-]+@[\w.-]+\.[a-z]{2,}|gh[pousr]_[\w]{20,}|github_pat_\w{20,}"
