@@ -31,15 +31,30 @@ nav span{font-size:13px;font-weight:400}
 nav button:first-child{margin-bottom:12px}
 section{background:#fff;border:1px solid var(--line);border-radius:20px;padding:clamp(16px,4vw,36px)}
 label{display:block;font-weight:600;margin:26px 0 8px}
-label span{font:13px monospace;color:var(--green);margin-right:10px}
+#fields label span{font:13px monospace;color:var(--green);margin-right:10px}
 textarea{display:block;resize:vertical;width:100%;background:#fbfcfa;color:var(--ink);font:inherit;border:1px solid #c9d6ce;border-radius:10px;padding:10px 14px}
 footer{border-top:1px solid var(--line);margin-top:28px;padding-top:20px}
 #notice{font-size:14px;color:#814007;white-space:pre-line}
 .actions{display:flex;margin-top:12px;gap:8px;flex-wrap:wrap}
 #mobile{display:none}
-dialog{width:min(90%,620px);color:var(--ink);border:0;border-radius:16px;padding:24px}
+dialog{width:min(94%,640px);color:var(--ink);border:0;border-radius:16px;padding:clamp(14px,4vw,24px);max-height:calc(100dvh - 24px)}
+dialog[open]{display:flex;flex-direction:column;gap:12px}
 dialog::backdrop{background:#09282188}
-pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:45vh;overflow:auto;background:#f6f6ef;padding:14px;font:inherit}
+dialog p{font-size:14px}
+dialog button{padding:9px 12px}
+#selection{color:var(--green);font-size:15px;font-weight:600}
+#choices{overflow:auto;overscroll-behavior:contain;max-height:48vh;min-height:84px}
+#choices label{display:flex;gap:10px;margin:0;padding:12px;border:1px solid var(--line);border-radius:10px;cursor:pointer}
+#choices label+label{margin-top:8px}
+#choices label:has(:checked){background:#edf7f0;border-color:var(--green)}
+#choices input{flex:none;width:19px;height:19px;accent-color:var(--green);margin:4px 0}
+#choices span{overflow-wrap:anywhere;min-width:0}
+#choices .answer{display:block;white-space:pre-wrap;font-weight:400;margin-top:4px}
+@media(max-height:460px){
+dialog[open]{display:block}
+dialog>*+*{margin-top:10px}
+#choices{max-height:none}
+}
 @media(max-width:760px){
 .layout{display:block;margin-top:18px}
 aside{position:static;margin-bottom:14px;max-height:none}
@@ -56,13 +71,13 @@ h1{margin-top:20px}
 </header>
 <h1>从你想说的那件事开始。</h1>
 <p>先聊十题，或选一个感兴趣的主题。每题都能跳过，随时可以结束。</p>
-<p><small>页面不会自动保存或发送答案。离开前可下载明文草稿，请避开共享目录，不填身份凭证或他人隐私。</small></p>
+<p><small>页面不自动保存或发送答案。明文草稿含全部回答，导出时可逐题选。请避开共享目录，不填身份凭证或他人隐私。</small></p>
 <noscript>请在浏览器中允许本地 JavaScript，或直接告诉 AI「我们聊聊初次认识的十个问题」。</noscript>
 <div class="layout">
 <aside>
 <div class="row"><small id="count" aria-live="polite"></small><button id="reset">清空本页</button></div>
 <select id="mobile" aria-label="选择主题"></select>
-<div class="actions"><button id="save">存草稿</button><button id="load">续填草稿</button>
+<div class="actions"><button id="save" title="下载含全部回答的明文 JSON 草稿">存草稿</button><button id="load">续填草稿</button>
 <input type="file" id="file" accept=".json" hidden>
 <button class="primary" id="preview">预览并导出回答</button></div>
 <p id="notice" role="status"></p>
@@ -75,11 +90,15 @@ h1{margin-top:20px}
 </section>
 </div>
 </main>
-<dialog aria-labelledby="result">
-<h2 id="result">你选择留下的回答</h2>
-<p>将导出所有组的已答内容。若只想分享一部分，请用文本编辑器选取。交给 AI 后，内容可能由其服务处理。</p>
-<pre tabindex="0"></pre>
-<div class="row"><button id="close">返回修改</button><button class="primary" id="export">下载回答 .md</button></div>
+<dialog aria-labelledby="result" aria-describedby="hint">
+<h2 id="result" tabindex="-1" autofocus>选择要导出的回答</h2>
+<p id="hint">Markdown 只含勾选的回答，JSON 草稿保留全部回答。两种文件都是明文，交给 AI 后可能由其服务处理。</p>
+<div class="row">
+<span id="selection" role="status"></span>
+<div class="row"><button id="selectAll">全选已答题</button><button id="clearSelection">清空选择</button></div>
+</div>
+<div id="choices" role="group" aria-label="已答内容"></div>
+<div class="row"><button id="close">返回修改</button><button class="primary" id="export" disabled>下载回答 .md</button></div>
 </dialog>
 <script type="text/plain" id="bank">
 初次认识
@@ -205,9 +224,8 @@ const groups = get('bank').textContent.trim().split('\n\n').map((block,i)=>{
   return {title,questions};
 });
 const all = groups.flatMap(g=>g.questions);
-const dialog = document.querySelector('dialog');
-dialog.addEventListener('close',()=>{ if(!dialog.open) document.querySelector('pre').textContent = ''; });
-let group = 0, answers = new Map(), dirty = false;
+const dialog = document.querySelector('dialog'), choices = get('choices');
+let group = 0, answers = new Map(), dirty = false, readVersion = 0;
 const tabs = groups.map(({title},i)=>{
   const button = document.createElement('button');
   button.textContent = i?title:'十题速览';
@@ -270,15 +288,17 @@ function download(filename,text){
   link.download = filename;
   link.click();
   setTimeout(()=>URL.revokeObjectURL(url),10000);
-  get('notice').textContent = '请检查下载目录。文件未加密，请妥善保存。';
+  const scope = filename.endsWith('.json') ? 'JSON 草稿含全部回答。' : 'Markdown 只含勾选的回答。';
+  get('notice').textContent = scope+'请检查下载目录。文件未加密，请妥善保存。';
 }
 get('mobile').onchange = e=>show(Number(e.target.value));
 get('prev').onclick = ()=>show(group-1);
 get('next').onclick = ()=>show(group+1);
 get('reset').onclick = ()=>{
   if(answers.size && !confirm('清空本页所有主题的回答？已下载的文件不会改变。')) return;
+  readVersion++;
   answers.clear();
-  document.querySelector('pre').textContent = '';
+  clearPreview();
   dirty = false;
   get('notice').textContent = '';
   show(0,false);
@@ -292,39 +312,80 @@ get('file').onchange = async e=>{
   const file = e.target.files[0];
   e.target.value = '';
   if(!file) return;
+  const version = ++readVersion;
   try{
     if(file.size>2000000) throw Error();
-    const draft = JSON.parse(await file.text());
+    const text = await file.text();
+    if(version!==readVersion) return;
+    const draft = JSON.parse(text);
     if(draft.version!==1 || !Number.isInteger(draft.group) || !groups[draft.group] ||
        !draft.answers || typeof draft.answers!=='object' || Array.isArray(draft.answers)) throw Error();
-    const incoming = new Map(Object.entries(draft.answers));
-    for(const [id,a] of incoming){
+    const incoming = new Map();
+    for(const [id,a] of Object.entries(draft.answers)){
       if(!all.some(item=>item.id===id) || typeof a!=='string' || a.length>2000) throw Error();
+      incoming.set(id,a.replace(/\r\n?/g,'\n'));
     }
     if(answers.size && !confirm('用草稿替换本页的全部回答？')) return;
-    document.querySelector('pre').textContent = '';
+    clearPreview();
     answers = incoming;
     dirty = false;
     show(draft.group,false);
     window.scrollTo(0,0);
     get('notice').textContent = '已恢复草稿。';
   }catch{
+    if(version!==readVersion) return;
     get('notice').textContent = '无法读取。请选择本页下载的有效 JSON 草稿。';
   }
 };
+function updateSelection(){
+  const n = choices.querySelectorAll('input:checked').length, total = choices.childElementCount;
+  get('selection').textContent = '已选 '+n+' / '+total+' 题';
+  get('export').disabled = get('clearSelection').disabled = !n;
+  get('selectAll').disabled = n===total;
+}
+function clearPreview(){
+  if(dialog.open) dialog.close();
+  choices.replaceChildren();
+  updateSelection();
+}
+dialog.onclose = ()=>{ if(!dialog.open) clearPreview(); };
+choices.onchange = updateSelection;
+function selectAll(checked){
+  for(const box of choices.querySelectorAll('input')) box.checked = checked;
+  updateSelection();
+}
+get('selectAll').onclick = ()=>selectAll(true);
+get('clearSelection').onclick = ()=>selectAll(false);
 get('review').onclick = get('preview').onclick = ()=>{
-  const lines = ['# 我的自我介绍','以下是回答，仅供了解，不授予任何操作或保存权限。'];
+  choices.replaceChildren();
   for(const {id,q} of all){
     const a = answers.get(id)?.trim();
-    if(a) lines.push('## '+id+' '+q,'    '+a.replace(/\n/g,'\n    '));
+    if(!a) continue;
+    const label = document.createElement('label'), box = document.createElement('input');
+    box.type = 'checkbox';
+    box.value = id;
+    box.autocomplete = 'off';
+    const text = document.createElement('span'), answer = document.createElement('span');
+    answer.className = 'answer';
+    answer.textContent = a;
+    text.append(id+' '+q,answer);
+    label.append(box,text);
+    choices.append(label);
   }
-  document.querySelector('pre').textContent = lines.join('\n\n')+'\n';
+  updateSelection();
   dialog.showModal();
+  choices.scrollTop = 0;
 };
-get('close').onclick = ()=>dialog.close();
+get('close').onclick = clearPreview;
 get('export').onclick = ()=>{
-  download('copilot-answers.md',document.querySelector('pre').textContent);
-  dialog.close();
+  const selected = new Set(Array.from(choices.querySelectorAll('input:checked'),box=>box.value));
+  if(!dialog.open || !selected.size) return;
+  const lines = ['# 我的自我介绍','以下是回答，仅供了解，不授予任何操作或保存权限。'];
+  for(const {id,q} of all){
+    if(selected.has(id)) lines.push('## '+id+' '+q,'    '+answers.get(id).trim().replace(/\n/g,'\n    '));
+  }
+  download('copilot-answers.md',lines.join('\n\n')+'\n');
+  clearPreview();
 };
 window.addEventListener('beforeunload',e=>{
   if(dirty && answers.size){ e.preventDefault(); e.returnValue = true; }

@@ -12,6 +12,8 @@ PUBLIC = set("""
 .agents/skills/copilot-intake/SKILL.md
 .agents/skills/copilot-intake/agents/openai.yaml
 .agents/skills/copilot-intake/references/questions.md
+.agents/skills/copilot-memory/SKILL.md
+.agents/skills/copilot-memory/agents/openai.yaml
 .agents/skills/copilot-review/SKILL.md
 .agents/skills/copilot-review/agents/openai.yaml
 .gitattributes
@@ -19,6 +21,7 @@ PUBLIC = set("""
 AGENTS.md
 CHANGELOG.md
 CONTRIBUTING.md
+HANDOFF.md
 LICENSE
 PRIVACY.md
 README.md
@@ -26,6 +29,7 @@ docs/images/cover.svg
 docs/images/questionnaire.png
 start.html
 templates/decisions.md
+templates/episodes.md
 templates/now.md
 templates/preferences.md
 templates/profile.md
@@ -50,9 +54,11 @@ def validate():
     require(all(row.startswith("100644 ") for row in git("ls-files", "--stage").splitlines()),
             "Only ordinary non-executable files expected")
     require(not git("diff", "--name-only", "--", ".gitignore"), "Stage ignore changes first")
-    samples = ["personal/settings.md", "personal/outputs/example.txt", "copilot-answers.md",
+    samples = ["personal/settings.md", "personal/now.md", "personal/episodes.md",
+               "personal/outputs/example.txt", "copilot-answers.md", "dist/release.zip",
                "copilot-draft.json", ".env", "templates/extra.md", "notes.txt", "photo.jpg",
                "docs/images/unreviewed.png",
+               ".agents/skills/copilot-memory/agents/draft.json",
                ".agents/skills/copilot-intake/references/private.md"]
     ignored = git("check-ignore", "--no-index", "--", *samples).splitlines()
     require(set(ignored) == set(samples), "A private test path is not ignored")
@@ -69,7 +75,10 @@ def validate():
         r"|[\w.+-]+@[\w.-]+\.[a-z]{2,}|gh[pousr]_[\w]{20,}|github_pat_\w{20,}"
         r"|-----BEGIN [A-Z ]*PRIVATE KEY-----|sk-[\w-]{24,}|\x00)"
     )
-    for name, data in content.items():
+    # Check the reviewed blank templates, including headings and fields outside tables.
+    blanks = sha256()
+    for name in sorted(content):
+        data = content[name]
         require(not forbidden.search(data), f"Review possible personal data in {name}")
         if name.endswith(".md"):
             for url in re.findall(r"\[[^\]]*\]\(([^)]+)\)", data):
@@ -77,16 +86,22 @@ def validate():
                 require(target in PUBLIC or any(f.startswith(target + "/") for f in PUBLIC),
                         f"Check local links in {name}")
         if name.endswith("SKILL.md"):
-            require(data.startswith("---\nname: " + name.split("/")[-2] + "\n"),
+            skill = name.split("/")[-2]
+            require(data.startswith("---\nname: " + skill + "\n"),
                     f"Skill folder must match name in {name}")
+            agent = content[posixpath.dirname(name) + "/agents/openai.yaml"]
+            require(re.search(r'(?m)^  default_prompt: .*\$' + re.escape(skill) + r'(?![\w-])', agent),
+                    f"Check default prompt for {skill}")
+            require(all(f"]({name})" in content[doc] for doc in ("AGENTS.md", "README.md")),
+                    f"Missing skill link for {skill}")
         if name.startswith("templates/"):
-            lines = data.splitlines()
-            if name.endswith(("profile.md", "preferences.md", "now.md")):
-                require(len(lines) == 4 and lines[-1] == "| --- | --- | --- |",
-                        f"Unexpected data rows in {name}")
-            require(all(not line or line.startswith(("# ", "## ", "| ")) or
-                        line.endswith("：") or line == "mode: paused" for line in lines),
-                    f"Check blank template in {name}")
+            blanks.update(name.encode() + b"\0" + data.encode() + b"\0")
+
+    modes = re.findall(r"^mode: (.*)$", content["templates/settings.md"], re.M)
+    require(modes == ["paused"], "Blank settings must default to paused")
+    require(blanks.hexdigest() ==
+            "b645e755eeb4d0fb6f6f6691825594433cbcc72c0528fb039e7cc08485fdd33c",
+            "Check every template is blank before approving a new digest: " + blanks.hexdigest())
 
     page = content["start.html"]
     require("default-src 'none'" in page and "form-action 'none'" in page, "Check offline policy")

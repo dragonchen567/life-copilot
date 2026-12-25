@@ -12,6 +12,10 @@
 !/.agents/skills/copilot-intake/agents/openai.yaml
 !/.agents/skills/copilot-intake/references/
 !/.agents/skills/copilot-intake/references/questions.md
+!/.agents/skills/copilot-memory/
+!/.agents/skills/copilot-memory/SKILL.md
+!/.agents/skills/copilot-memory/agents/
+!/.agents/skills/copilot-memory/agents/openai.yaml
 !/.agents/skills/copilot-review/
 !/.agents/skills/copilot-review/SKILL.md
 !/.agents/skills/copilot-review/agents/
@@ -21,6 +25,7 @@
 !/AGENTS.md
 !/CHANGELOG.md
 !/CONTRIBUTING.md
+!/HANDOFF.md
 !/LICENSE
 !/PRIVACY.md
 !/README.md
@@ -31,6 +36,7 @@
 !/start.html
 !/templates/
 !/templates/decisions.md
+!/templates/episodes.md
 !/templates/now.md
 !/templates/preferences.md
 !/templates/profile.md

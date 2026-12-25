@@ -1,0 +1,4 @@
+interface:
+  display_name: "整理记忆"
+  short_description: "按已授权范围核对近况和旧记录，合并重复内容，纠正遗漏或过时的说法"
+  default_prompt: "请用 $copilot-memory 整理最近的记忆，告诉我实际改了什么。"
