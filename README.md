@@ -2,6 +2,8 @@
 
 # 打造一个只属于你、能陪你一生的 AI 伙伴
 
+**创作者** [@dragonchen567](https://github.com/dragonchen567)　·　**[下载中文体验包（ZIP）](https://github.com/dragonchen567/life-copilot/releases/latest/download/life-copilot-starter.zip)**　·　[MIT 开源许可](LICENSE)
+
 十年后，大模型也许已经换了好几代。我们希望，副驾驶还记得你当年为了一个机会努力了多久，也能理解，为什么今天这个机会真的来了，你却犹豫了。
 
 **Life Copilot · 人生副驾驶** 是一套为 Codex 设计的中文项目模板。你可以给自己的副驾驶起个名字，从一句「你好」聊起。这个项目可以陪你走过几年、几十年，甚至一生。
@@ -73,7 +75,7 @@
 
 ## 从哪里开始
 
-拿到**体验包**，先解压到自己电脑上不共享、不会自动同步的文件夹，双击 **「从这里开始.html」**。如果拿到的是 GitHub 上的源码，点 **Code → Download ZIP**，解压后双击 **`start.html`**。直接在 GitHub 上点文件名，看到的会是代码。
+推荐先[下载中文体验包](https://github.com/dragonchen567/life-copilot/releases/latest/download/life-copilot-starter.zip)，解压到自己电脑上不共享、不会自动同步的文件夹，双击 **「从这里开始.html」**。如果通过 GitHub 的 **Code → Download ZIP** 下载了源码，解压后双击 **`start.html`**。直接在 GitHub 上点文件名，看到的会是代码。
 
 | 今天想做什么 | 打开后怎么走 |
 | --- | --- |

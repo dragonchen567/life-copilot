@@ -6,6 +6,9 @@ import re
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
+CREATOR = "dragonchen567"
+PROFILE = f"https://github.com/{CREATOR}"
+STARTER = PROFILE + "/life-copilot/releases/latest/download/life-copilot-starter.zip"
 PUBLIC = set("""
 .agents/skills/copilot-choice/SKILL.md
 .agents/skills/copilot-choice/agents/openai.yaml
@@ -77,6 +80,11 @@ def validate():
         require(sha256(image).hexdigest() == approved,
                 f"Review the image and metadata before updating the approved hash for {name}")
     content = {p: git("show", ":" + p) for p in PUBLIC if p not in images}
+    require(f"[@{CREATOR}]({PROFILE})" in content["README.md"]
+            and f"]({STARTER})" in content["README.md"]
+            and f"@{CREATOR}" in content["start.html"]
+            and f"Copyright (c) 2026 {CREATOR}" in content["LICENSE"],
+            "Check the creator credit and starter download")
     refs = re.findall(r"!\[[^\]]+\]\(([^)]+)\)", content["README.md"])
     require(set(refs) == set(images) | {"docs/images/cover.svg"}, "Check README illustrations")
     forbidden = re.compile(
@@ -91,6 +99,8 @@ def validate():
         require(not forbidden.search(data), f"Review possible personal data in {name}")
         if name.endswith(".md"):
             for url in re.findall(r"\[[^\]]*\]\(([^)]+)\)", data):
+                if name == "README.md" and url in (PROFILE, STARTER):
+                    continue
                 target = posixpath.normpath(posixpath.join(posixpath.dirname(name), url))
                 require(target in PUBLIC or any(f.startswith(target + "/") for f in PUBLIC),
                         f"Check local links in {name}")
