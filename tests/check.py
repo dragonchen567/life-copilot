@@ -38,6 +38,7 @@ templates/profile.md
 templates/settings.md
 tests/check.py
 tests/form.cjs
+tools/package.py
 """.split())
 
 
@@ -59,7 +60,7 @@ def validate():
     samples = ["personal/settings.md", "personal/now.md", "personal/episodes.md",
                "personal/outputs/example.txt", "copilot-answers.md", "dist/release.zip",
                "copilot-draft.json", ".env", "templates/extra.md", "notes.txt", "photo.jpg",
-               "docs/images/unreviewed.png", "docs/images/unreviewed.webp",
+               "docs/images/unreviewed.png", "docs/images/unreviewed.webp", "tools/private.txt",
                ".agents/skills/copilot-memory/agents/draft.json",
                ".agents/skills/copilot-intake/references/private.md"]
     ignored = git("check-ignore", "--no-index", "--", *samples).splitlines()
@@ -69,7 +70,7 @@ def validate():
     images = {
         "docs/images/after-work.webp": "32799f393563246fe222e79cc99a835d069d1d8627a9a5409a8d1516f50a5985",
         "docs/images/homecoming.webp": "70ac3b6378a68503534c7c4b2e17f8ab476b240231732ed0c9b888da8e5af5eb",
-        "docs/images/questionnaire.png": "2610f33194978a126c464e7e4a66e1e06016fc09ab59c6d2fb090de06ed08d4f",
+        "docs/images/questionnaire.png": "d00ed4e8e9b6f4ab1ab7dc65777ed6cbcb0e813928910a31e1eb9fcedd987f8f",
     }
     for name, approved in images.items():
         image = subprocess.check_output(["git", "show", ":" + name], cwd=ROOT)
@@ -122,6 +123,13 @@ def validate():
     reference = content[".agents/skills/copilot-intake/references/questions.md"]
     require(re.findall(r"^([QD]\d\d) (.+)$", reference, re.M) == list(zip(ids, questions)),
             "Question reference differs from the offline form")
+    brief = re.findall(r"^\d+\. \*\*([QD]\d\d)\*\*\s+(.+)$", reference, re.M)
+    require([q[0] for q in brief] == ["Q01", "D73", "Q02", "Q08", "Q10"] and
+            brief == re.findall(r"^  \['([QD]\d\d)','([^']+)',", page, re.M),
+            "Check the first five questions and their original IDs")
+    intro = re.search(r'<textarea id="introText"[^>]*>([^<]+)</textarea>', page)
+    require(intro and all(intro[1] in content[p] for p in ("README.md", "HANDOFF.md")),
+            "Check the copyable introduction in both guides")
     print(f"PASS: {len(files)} public files, {len(samples)} ignored paths, {len(ids)} questions")
 
 

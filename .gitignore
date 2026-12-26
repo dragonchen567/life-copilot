@@ -46,3 +46,5 @@
 !/tests/
 !/tests/check.py
 !/tests/form.cjs
+!/tools/
+!/tools/package.py
